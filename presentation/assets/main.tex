@@ -1,0 +1,408 @@
+\documentclass[aspectratio=169]{beamer}
+
+% Simple, student-written presentation for the Graph Burning project.
+\usetheme{default}
+\usecolortheme{default}
+\setbeamertemplate{navigation symbols}{}
+\usepackage{graphicx}
+\graphicspath{{assets/}}
+\usepackage{listings}
+\usepackage{booktabs}
+\usepackage{xcolor}
+
+\definecolor{projectblue}{RGB}{70,111,185}
+\setbeamercolor{normal text}{fg=black,bg=white}
+\setbeamercolor{frametitle}{fg=black,bg=white}
+\setbeamerfont{frametitle}{size=\Large,series=\normalfont}
+\setbeamerfont{author}{size=\small}
+\setbeamerfont{institute}{size=\scriptsize}
+\setbeamerfont{date}{size=\small}
+\setbeamertemplate{headline}{%
+  \begin{beamercolorbox}[wd=\paperwidth,ht=0.16cm]{headline}%
+  \color{projectblue}\rule{\paperwidth}{0.16cm}%
+  \end{beamercolorbox}%
+}
+\setbeamertemplate{footline}{%
+  \begin{beamercolorbox}[wd=\paperwidth,ht=0.28cm,dp=0.1cm]{footline}%
+  \hfill\scriptsize\insertframenumber\hspace{0.25cm}%
+  \end{beamercolorbox}%
+}
+\setbeamercolor{block title}{fg=black,bg=projectblue!15}
+\setbeamercolor{block body}{fg=black,bg=projectblue!5}
+\setbeamercolor{alertblock title}{fg=black,bg=orange!25}
+\setbeamercolor{alertblock body}{fg=black,bg=orange!8}
+
+\title{Implementation of the Graph Burning Problem}
+\subtitle{Using Apache Giraph on a Hadoop/YARN setup}
+\author{\textbf{Supervisor:} Dr. Anjeneya Swami Kare\\[0.35cm]
+Kumar Shivam\\25MCMC34\\[0.25cm]
+Archana Kumari\\25MCMC13}
+\institute{School of Computer and Information Sciences\\University of Hyderabad}
+\date{Semester III Evaluation\\December 2026}
+
+\begin{document}
+
+\begin{frame}
+  \titlepage
+\end{frame}
+
+\begin{frame}{Aim of the project}
+\begin{itemize}
+  \item To implement the Graph Burning problem using Apache Giraph.
+  \item To understand how a graph algorithm is written as a vertex-centric computation.
+  \item To prepare one clear input format for the graph and the burning sequence.
+  \item To calculate an expected answer with Python and compare it with Giraph.
+  \item To test the same workflow from a small graph to a large graph.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Progress throughout the semester}
+\begin{enumerate}
+  \item Connected to the shared Ubuntu lab computer through SSH.
+  \item Started and checked HDFS and YARN services under the Hadoop account.
+  \item Built Apache Giraph with Maven and created the examples JAR.
+  \item Ran small learning programs: PageRank, in-degree, out-degree, BFS and shortest path.
+  \item Defined and documented the Graph Burning input and output format.
+  \item Implemented a custom Giraph input reader and Graph Burning computation in Java.
+  \item Wrote Python validation, round-preview and comparison scripts.
+  \item Checked the same workflow on 9-, 30-, 120- and 348,087-vertex graphs.
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Problem definition}
+\begin{itemize}
+  \item A graph contains vertices and edges.
+  \item A burning sequence chooses one source vertex for each round.
+  \item In round 1 the first source burns.
+  \item In every later round, the fire moves one edge from the vertices already burning, and the next scheduled source also ignites.
+  \item Each vertex stores the first round in which it burns. A vertex never reached by the fire is marked NB.
+\end{itemize}
+\begin{block}{Our current scope}
+The sequence is supplied by the user. Finding an optimal sequence is future work; this semester we made the input-driven execution and verification work correctly.
+\end{block}
+\end{frame}
+
+\begin{frame}{Distributed technology used}
+\begin{itemize}
+  \item \textbf{Apache Hadoop}: provides the lab platform for storing and running jobs.
+  \item \textbf{HDFS}: stores the input directory and the result directory.
+  \item \textbf{YARN}: starts the job and provides the ResourceManager and NodeManager.
+  \item \textbf{Apache Giraph}: executes the vertex-centric graph computation.
+  \item \textbf{Java and Maven}: compile the Giraph computation and package the JAR.
+  \item \textbf{Python}: prepares, previews and independently checks the answer.
+\end{itemize}
+\begin{block}{Important clarification}
+Our measured experiments were run on the available single-machine Hadoop/YARN lab setup. The code follows Giraph's distributed vertex-centric model; multi-worker experiments are future work.
+\end{block}
+\end{frame}
+
+\begin{frame}{Software installed and used}
+\begin{tabular}{ll}
+\toprule
+Software & Purpose in our project \\
+\midrule
+Ubuntu 22.04 & Lab operating system \\
+OpenJDK 8 & Runs the Java and Hadoop programs \\
+Hadoop 2.7.7 & HDFS storage and YARN services \\
+Apache Giraph 1.4.0-SNAPSHOT & Runs the graph computation \\
+Maven & Builds the Giraph Java project and JAR \\
+Python 3 & Validates input and checks the expected result \\
+Git and SSH & Version control and remote lab access \\
+\bottomrule
+\end{tabular}
+\end{frame}
+
+\begin{frame}{Apache Giraph}
+\begin{itemize}
+  \item Apache Giraph is an iterative graph-processing framework built to run on Hadoop.
+  \item A graph is divided into vertices, values and outgoing edges.
+  \item The programmer writes the rule for one vertex.
+  \item Giraph applies that rule to all vertices in repeated supersteps.
+  \item Messages are sent to neighbouring vertices for the next superstep.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{How Giraph works: vertex-centric model}
+\begin{enumerate}
+  \item \textbf{Load}: read each vertex and its neighbours from HDFS.
+  \item \textbf{Compute}: a vertex reads its current value and incoming messages.
+  \item \textbf{Send}: it updates its value and sends messages to selected neighbours.
+  \item \textbf{Synchronize}: all vertices finish the current superstep before the next one starts.
+  \item \textbf{Stop}: the computation ends when no further work is required.
+\end{enumerate}
+\begin{block}{Graph Burning rule in this model}
+The value is the first burn round. A message carries the next round in which a neighbour can burn.
+\end{block}
+\end{frame}
+
+\begin{frame}{Preliminary programs used for learning}
+\begin{tabular}{ll}
+\toprule
+Program & What we learned \\
+\midrule
+PageRank & repeated messages and vertex scores \\
+In-degree & count incoming edges \\
+Out-degree & count outgoing edges \\
+BFS & distance in number of edges \\
+Shortest path & distance using edge weights \\
+\bottomrule
+\end{tabular}
+
+\vspace{0.35cm}
+These programs helped us understand input files, messages, supersteps, HDFS output and YARN execution before writing Graph Burning.
+\end{frame}
+
+\begin{frame}{Graph Burning rule}
+\begin{itemize}
+  \item The burning sequence is written as source 1, source 2, source 3, and so on.
+  \item Round 1: only source 1 burns.
+  \item Round 2: source 2 burns and the fire moves one edge from the previous burned set.
+  \item Round 3: source 3 burns and the fire again moves one edge from all vertices already burned.
+  \item A vertex is recorded only once, at its first burn round.
+\end{itemize}
+\begin{alertblock}{What is not claimed yet}
+The supplied sequence is not called optimal. Source selection and limited-neighbour variants will be studied after the basic execution is stable.
+\end{alertblock}
+\end{frame}
+
+\begin{frame}{Small example: path graph and rounds}
+\begin{itemize}
+  \item We used a nine-vertex path and the sequence \texttt{3:8:6}.
+  \item Round 1 burns vertex 3.
+  \item Round 2 burns source 8 and spreads one edge from vertex 3.
+  \item Round 3 burns source 6 and spreads one more edge from the burned set.
+\end{itemize}
+\begin{center}
+\includegraphics[width=.31\textwidth]{path9-round-01.png}\hspace{0.01\textwidth}
+\includegraphics[width=.31\textwidth]{path9-round-02.png}\hspace{0.01\textwidth}
+\includegraphics[width=.31\textwidth]{path9-round-03.png}
+\end{center}
+\scriptsize The colours in these saved images show the burned set after each round.
+\end{frame}
+
+\begin{frame}[fragile]{Input dataset used by our program}
+\begin{lstlisting}[basicstyle=\ttfamily\scriptsize]
+1 0 2:1
+2 0 1:1 3:1
+3 1 2:1 4:1
+4 0 3:1 5:1
+5 0 4:1 6:1
+6 3 5:1 7:1
+7 0 6:1 8:1
+8 2 7:1 9:1
+9 0 8:1
+\end{lstlisting}
+\begin{itemize}
+  \item First field: vertex id.
+  \item Second field: source round; \texttt{0} means this vertex is not a scheduled source.
+  \item Remaining fields: neighbour id and edge weight.
+  \item In this example, the scheduled sources are \texttt{3:8:6}: vertex 3 in round 1, vertex 8 in round 2, and vertex 6 in round 3.
+  \item The same dataset can be split into \texttt{part-01.txt}, \texttt{part-02.txt}, etc.; all parts together form one graph.
+\end{itemize}
+\end{frame}
+
+\begin{frame}[fragile]{Downloaded dataset: raw SNAP format}
+\begin{columns}[T]
+\column{.52\textwidth}
+\textbf{Small illustration of the same raw format}
+\begin{lstlisting}[basicstyle=\ttfamily\tiny]
+4       5
+5       6
+6       7
+7       8
+\end{lstlisting}
+\textbf{Actual excerpt from web-Google.txt}
+\begin{lstlisting}[basicstyle=\ttfamily\tiny]
+# FromNodeId  ToNodeId
+0       11342
+0       824020
+11342   0
+...
+916425  837379
+\end{lstlisting}
+\tiny Every row has only two node ids: source and destination. The same two-column pattern continues for the whole file.
+
+\column{.44\textwidth}
+\textbf{Files downloaded}
+\begin{itemize}
+  \item \texttt{web-Google.txt}: about 72 MB
+  \item \texttt{soc-LiveJournal1.txt}: about 1.08 GB
+\end{itemize}
+\scriptsize Raw files contain edges only; burning rounds are added later.
+\end{columns}
+
+\vspace{0.05cm}
+\begin{block}{Burning sequence added during preparation}
+\centering
+\texttt{source sequence: 3:8:6}
+\end{block}
+\end{frame}
+
+\begin{frame}[fragile]{Conversion: downloaded format to our format}
+\begin{enumerate}
+  \item Read each raw \texttt{FromNodeId ToNodeId} edge.
+  \item Remove self-loops and duplicates, make the retained graph undirected, and keep the selected connected component.
+  \item Write an unscheduled adjacency record:
+\end{enumerate}
+\begin{lstlisting}[basicstyle=\ttfamily\scriptsize]
+1 2:1 3:1
+\end{lstlisting}
+\begin{enumerate}
+  \setcounter{enumi}{3}
+  \item Add the source-round field to make the scheduled record:
+\end{enumerate}
+\begin{lstlisting}[basicstyle=\ttfamily\scriptsize]
+1 0 2:1 3:1
+3 1 2:1 4:1
+\end{lstlisting}
+\small The second field is where the burning sequence is represented. It is not written at the bottom of the raw dataset.
+\end{frame}
+
+\begin{frame}{Our format and file locations}
+\begin{itemize}
+  \item \texttt{convert\_snap\_edge\_list.py} creates unscheduled \texttt{part-*.txt} files.
+  \item \texttt{prepare\_random\_burning\_input.py} adds one source round to each selected source vertex.
+  \item The scheduled parts are uploaded together to one HDFS input directory.
+  \item \texttt{selection.json} records the random seed, number of rounds and source ids for the large experiments.
+  \item The raw Google and LiveJournal files remain local because they are very large; the converted experiment parts and results are recorded in GitHub.
+\end{itemize}
+\begin{block}{Example source sequence}
+For the 9,625-vertex test, the sources were \texttt{35524:55197:63686:84985:3677:38948}. This was a random test sequence, not an optimized sequence.
+\end{block}
+\end{frame}
+
+\begin{frame}{Validation and HDFS handoff}
+\begin{enumerate}
+  \item The Python validator checks duplicate ids, missing vertices, reverse edges and source rounds.
+  \item The validator writes the expected first-burn-round table before Giraph runs.
+  \item The scheduled \texttt{part-*.txt} files are uploaded together to one HDFS input directory.
+  \item The custom input reader converts each line into a Giraph vertex, value and edges.
+\end{enumerate}
+\end{frame}
+
+\begin{frame}[fragile]{Java implementation: input reader and computation}
+\begin{lstlisting}[language=Java,basicstyle=\ttfamily\tiny,aboveskip=2pt,belowskip=2pt]
+// input reader: vertexId sourceRound neighbour:weight ...
+vertex.initialize(id, new DoubleWritable(-sourceRound), edges);
+
+// computation: one edge of fire per superstep
+if (value <= 0 && firstArrival != Double.MAX_VALUE) {
+  vertex.getValue().set(firstArrival);
+  for (Edge<LongWritable, FloatWritable> edge : vertex.getEdges())
+    sendMessage(edge.getTargetVertexId(),
+                new DoubleWritable(currentRound + 1));
+}
+\end{lstlisting}
+\begin{itemize}
+  \item A negative value keeps a scheduled source waiting for its round.
+  \item A positive value is the first burn round.
+  \item Messages carry the fire to neighbours for the next superstep.
+\end{itemize}
+\end{frame}
+
+\begin{frame}[fragile]{Python reference and verification}
+\begin{lstlisting}[language=bash,basicstyle=\ttfamily\scriptsize]
+python3 validate_burning_schedule.py scheduled-input
+python3 show_burning_rounds.py scheduled-input --output-dir preview
+hdfs dfs -cat giraph-output/part-00000 > giraph-actual.tsv
+diff -u preview/expected.tsv giraph-actual.tsv
+\end{lstlisting}
+\begin{itemize}
+  \item Python applies the same one-edge-per-round rule independently.
+  \item It saves the expected table and a round image for explanation.
+  \item Exit code 0 from \texttt{diff} means the Python and Giraph rows match.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Larger example: 30 vertices}
+\begin{columns}[T]
+\column{.52\textwidth}
+\includegraphics[width=\textwidth]{graph30-round-01.png}
+\column{.44\textwidth}
+\includegraphics[width=\textwidth]{graph30-round-04.png}
+\end{columns}
+\vspace{0.12cm}
+The same input-driven Java program and Python reference were run on a 30-vertex graph. The images show the burned set after two different rounds.
+\end{frame}
+
+\begin{frame}{Large graph experiment}
+\begin{tabular}{lr}
+\toprule
+Measure & Result \\
+\midrule
+Vertices & 348,087 \\
+Undirected connections & 1,128,693 \\
+Scheduled source rounds & 8 \\
+Burned vertices & 243,095 \\
+Unburned vertices & 104,992 \\
+Python and Giraph rows & 348,087 each \\
+\bottomrule
+\end{tabular}
+
+\vspace{0.35cm}
+This was a reproducible random source schedule. It was used to test scale and correctness, not to claim an optimal burning sequence.
+\end{frame}
+
+\begin{frame}{Verification and runtime}
+\begin{columns}[T]
+\column{.48\textwidth}
+\begin{block}{Correctness}
+\small
+Python expected rows: \textbf{348,087}\\
+Giraph actual rows: \textbf{348,087}\\
+Comparison: \textbf{exit code 0}\\
+Burned / unburned: \textbf{243,095 / 104,992}
+\end{block}
+
+\column{.48\textwidth}
+\begin{alertblock}{Measured time}
+\small
+Python preview: about 20 minutes\\
+Giraph run: \textbf{54.887 seconds}
+\end{alertblock}
+\end{columns}
+
+\vspace{0.25cm}
+\small Python wrote every round's node and edge files. Giraph computed and wrote the final result, so the two timings measure different work.
+\end{frame}
+
+\begin{frame}{Result analysis}
+\begin{itemize}
+  \item The expected and actual files contain one row for every input vertex.
+  \item \texttt{B round} means the vertex burned in that first round.
+  \item \texttt{NB -1} means the vertex was not reached by the supplied sequence.
+  \item The large-graph Python and Giraph files matched exactly.
+  \item The current implementation is input-driven; it does not search for the best sequence.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Our contribution this semester}
+\begin{itemize}
+  \item Prepared and documented the Hadoop, HDFS, YARN and Giraph lab setup.
+  \item Built the Giraph examples JAR with Maven.
+  \item Implemented the Graph Burning input reader and vertex computation.
+  \item Created a plain-text input format that includes graph edges and source rounds.
+  \item Created Python validation, round-preview and comparison tools.
+  \item Demonstrated the same workflow on small, medium and large graphs.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Conclusion and future work}
+\begin{itemize}
+  \item We have a working input-driven Graph Burning program on Apache Giraph.
+  \item The Python reference and Giraph output agree on the tested graphs.
+  \item The next step is to confirm the final burning rule and any neighbour-limit constraint with our guide.
+  \item We will then compare source-selection methods, including simple random and optimisation-based methods.
+  \item We will study larger and multi-worker executions after the rule is fixed.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{References}
+\begin{itemize}
+  \item Apache Giraph: \url{https://giraph.apache.org/}
+  \item Apache Hadoop: \url{https://hadoop.apache.org/}
+  \item Project repository: \url{https://github.com/25mcmc34-kumarshivam/APACHE-GIRAPH-PROJECT-}
+\end{itemize}
+\end{frame}
+
+\end{document}

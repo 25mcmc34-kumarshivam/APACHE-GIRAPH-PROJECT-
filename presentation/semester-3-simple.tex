@@ -188,11 +188,15 @@ The supplied sequence is not called optimal. Source selection and limited-neighb
 4 0 3:1 5:1
 5 0 4:1 6:1
 6 3 5:1 7:1
+7 0 6:1 8:1
+8 2 7:1 9:1
+9 0 8:1
 \end{lstlisting}
 \begin{itemize}
   \item First field: vertex id.
   \item Second field: source round; \texttt{0} means this vertex is not a scheduled source.
   \item Remaining fields: neighbour id and edge weight.
+  \item In this example, the scheduled sources are \texttt{3:8:6}: vertex 3 in round 1, vertex 8 in round 2, and vertex 6 in round 3.
   \item The same dataset can be split into \texttt{part-01.txt}, \texttt{part-02.txt}, etc.; all parts together form one graph.
 \end{itemize}
 \end{frame}
@@ -200,19 +204,23 @@ The supplied sequence is not called optimal. Source selection and limited-neighb
 \begin{frame}[fragile]{Downloaded dataset: raw SNAP format}
 \begin{columns}[T]
 \column{.52\textwidth}
-\textbf{The downloaded file contains many edge rows}
-\begin{lstlisting}[basicstyle=\ttfamily\scriptsize]
+\textbf{Small illustration of the same raw format}
+\begin{lstlisting}[basicstyle=\ttfamily\tiny]
+4       5
+5       6
+6       7
+7       8
+\end{lstlisting}
+\textbf{Actual excerpt from web-Google.txt}
+\begin{lstlisting}[basicstyle=\ttfamily\tiny]
 # FromNodeId  ToNodeId
 0       11342
 0       824020
 11342   0
-4       5
-5       6
-6       7
 ...
 916425  837379
 \end{lstlisting}
-\small Every row means one connection from one node id to another node id. The same two-column pattern continues for the whole file.
+\tiny Every row has only two node ids: source and destination. The same two-column pattern continues for the whole file.
 
 \column{.44\textwidth}
 \textbf{Files downloaded}
@@ -220,10 +228,10 @@ The supplied sequence is not called optimal. Source selection and limited-neighb
   \item \texttt{web-Google.txt}: about 72 MB
   \item \texttt{soc-LiveJournal1.txt}: about 1.08 GB
 \end{itemize}
-\small The raw files contain edges only. They do not contain Graph Burning rounds.
+\scriptsize Raw files contain edges only; burning rounds are added later.
 \end{columns}
 
-\vspace{0.15cm}
+\vspace{0.05cm}
 \begin{block}{Burning sequence added during preparation}
 \centering
 \texttt{source sequence: 3:8:6}
