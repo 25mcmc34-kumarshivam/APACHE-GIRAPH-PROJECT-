@@ -31,7 +31,9 @@
 
 \title{Implementation of the Graph Burning Problem}
 \subtitle{Using Apache Giraph on a Hadoop/YARN setup}
-\author{Kumar Shivam (25MCMC34) \and Archana Kumari (25MCMC13)}
+\author{\textbf{Supervisor:} Dr. Anjeneya Swami Kare\\[0.35cm]
+Kumar Shivam\\25MCMC34\\[0.25cm]
+Archana Kumari\\25MCMC13}
 \institute{School of Computer and Information Sciences\\University of Hyderabad}
 \date{Semester III Evaluation\\December 2026}
 
@@ -51,19 +53,6 @@
 \end{itemize}
 \end{frame}
 
-\begin{frame}{Problem definition}
-\begin{itemize}
-  \item A graph contains vertices and edges.
-  \item A burning sequence chooses one source vertex for each round.
-  \item In round 1 the first source burns.
-  \item In every later round, the fire moves one edge from the vertices already burning, and the next scheduled source also ignites.
-  \item Each vertex stores the first round in which it burns. A vertex never reached by the fire is marked NB.
-\end{itemize}
-\begin{block}{Our current scope}
-The sequence is supplied by the user. Finding an optimal sequence is future work; this semester we made the input-driven execution and verification work correctly.
-\end{block}
-\end{frame}
-
 \begin{frame}{Progress throughout the semester}
 \begin{enumerate}
   \item Connected to the shared Ubuntu lab computer through SSH.
@@ -75,6 +64,19 @@ The sequence is supplied by the user. Finding an optimal sequence is future work
   \item Wrote Python validation, round-preview and comparison scripts.
   \item Checked the same workflow on 9-, 30-, 120- and 348,087-vertex graphs.
 \end{enumerate}
+\end{frame}
+
+\begin{frame}{Problem definition}
+\begin{itemize}
+  \item A graph contains vertices and edges.
+  \item A burning sequence chooses one source vertex for each round.
+  \item In round 1 the first source burns.
+  \item In every later round, the fire moves one edge from the vertices already burning, and the next scheduled source also ignites.
+  \item Each vertex stores the first round in which it burns. A vertex never reached by the fire is marked NB.
+\end{itemize}
+\begin{block}{Our current scope}
+The sequence is supplied by the user. Finding an optimal sequence is future work; this semester we made the input-driven execution and verification work correctly.
+\end{block}
 \end{frame}
 
 \begin{frame}{Distributed technology used}
