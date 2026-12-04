@@ -31,7 +31,7 @@
 
 \title{Implementation of the Graph Burning Problem}
 \subtitle{Using Apache Giraph on a Hadoop/YARN setup}
-\author{Kumar Shivam \and Archana Kumari}
+\author{Kumar Shivam (25MCMC34) \and Archana Kumari (25MCMC13)}
 \institute{School of Computer and Information Sciences\\University of Hyderabad}
 \date{Semester III Evaluation\\December 2026}
 
@@ -176,17 +176,75 @@ The supplied sequence is not called optimal. Source selection and limited-neighb
 \end{itemize}
 \end{frame}
 
-\begin{frame}{Conversion to the Giraph input format}
+\begin{frame}[fragile]{Downloaded datasets: original format}
+\begin{columns}[T]
+\column{.48\textwidth}
+\textbf{web-Google.txt}
+\begin{lstlisting}[basicstyle=\ttfamily\scriptsize]
+# FromNodeId  ToNodeId
+0 11342
+0 824020
+11342 0
+\end{lstlisting}
+875,713 nodes and 5,105,039 directed edges.\\
+This raw file is about 72 MB.
+
+\column{.48\textwidth}
+\textbf{soc-LiveJournal1.txt}
+\begin{lstlisting}[basicstyle=\ttfamily\scriptsize]
+# FromNodeId  ToNodeId
+0 1
+0 2
+0 3
+\end{lstlisting}
+4,847,571 nodes and 68,993,773 directed edges.\\
+This raw file is about 1.08 GB.
+\end{columns}
+
+\vspace{0.2cm}
+\small These are downloaded SNAP edge lists. They contain connections only; they do not contain a Graph Burning sequence.
+\end{frame}
+
+\begin{frame}[fragile]{Conversion: downloaded format to our format}
 \begin{enumerate}
-  \item The user prepares graph edges and a source round for selected vertices.
-  \item Our Python validator checks duplicate ids, missing vertices, reverse edges and source rounds.
-  \item The validator writes the expected first-burn-round table.
-  \item The same plain-text records are uploaded to one HDFS input directory.
-  \item \texttt{BurningScheduleTextInputFormat.java} converts each line into a Giraph vertex, value and edges.
+  \item Read each raw \texttt{FromNodeId ToNodeId} edge.
+  \item Remove self-loops and duplicates, make the retained graph undirected, and keep the selected connected component.
+  \item Write an unscheduled adjacency record:
 \end{enumerate}
-\begin{block}{Format decision}
-This is our project format. We are not claiming that the original downloaded dataset is already in Giraph format; it is prepared into this format before the job.
+\begin{lstlisting}[basicstyle=\ttfamily\scriptsize]
+1 2:1 3:1
+\end{lstlisting}
+\begin{enumerate}
+  \setcounter{enumi}{3}
+  \item Add the source-round field to make the scheduled record:
+\end{enumerate}
+\begin{lstlisting}[basicstyle=\ttfamily\scriptsize]
+1 0 2:1 3:1
+3 1 2:1 4:1
+\end{lstlisting}
+\small The second field is where the burning sequence is represented. It is not written at the bottom of the raw dataset.
+\end{frame}
+
+\begin{frame}{Our format and file locations}
+\begin{itemize}
+  \item \texttt{convert\_snap\_edge\_list.py} creates unscheduled \texttt{part-*.txt} files.
+  \item \texttt{prepare\_random\_burning\_input.py} adds one source round to each selected source vertex.
+  \item The scheduled parts are uploaded together to one HDFS input directory.
+  \item \texttt{selection.json} records the random seed, number of rounds and source ids for the large experiments.
+  \item The raw Google and LiveJournal files remain local because they are very large; the converted experiment parts and results are recorded in GitHub.
+\end{itemize}
+\begin{block}{Example source sequence}
+For the 9,625-vertex test, the sources were \texttt{35524:55197:63686:84985:3677:38948}. This was a random test sequence, not an optimized sequence.
 \end{block}
+\end{frame}
+
+\begin{frame}{Validation and HDFS handoff}
+\begin{enumerate}
+  \item The Python validator checks duplicate ids, missing vertices, reverse edges and source rounds.
+  \item The validator writes the expected first-burn-round table before Giraph runs.
+  \item The scheduled \texttt{part-*.txt} files are uploaded together to one HDFS input directory.
+  \item The custom input reader converts each line into a Giraph vertex, value and edges.
+\end{enumerate}
 \end{frame}
 
 \begin{frame}[fragile]{Java implementation: input reader and computation}
