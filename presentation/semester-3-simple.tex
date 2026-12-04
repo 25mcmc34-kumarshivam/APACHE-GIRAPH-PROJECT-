@@ -96,6 +96,22 @@ Our measured experiments were run on the available single-machine Hadoop/YARN la
 \end{block}
 \end{frame}
 
+\begin{frame}{Software installed and used}
+\begin{tabular}{ll}
+\toprule
+Software & Purpose in our project \\
+\midrule
+Ubuntu 22.04 & Lab operating system \\
+OpenJDK 8 & Runs the Java and Hadoop programs \\
+Hadoop 2.7.7 & HDFS storage and YARN services \\
+Apache Giraph 1.4.0-SNAPSHOT & Runs the graph computation \\
+Maven & Builds the Giraph Java project and JAR \\
+Python 3 & Validates input and checks the expected result \\
+Git and SSH & Version control and remote lab access \\
+\bottomrule
+\end{tabular}
+\end{frame}
+
 \begin{frame}{Apache Giraph}
 \begin{itemize}
   \item Apache Giraph is an iterative graph-processing framework built to run on Hadoop.
@@ -181,33 +197,29 @@ The supplied sequence is not called optimal. Source selection and limited-neighb
 \end{itemize}
 \end{frame}
 
-\begin{frame}[fragile]{Downloaded datasets: original format}
-\begin{columns}[T]
-\column{.48\textwidth}
-\textbf{web-Google.txt}
-\begin{lstlisting}[basicstyle=\ttfamily\scriptsize]
-# FromNodeId  ToNodeId
-0 11342
-0 824020
-11342 0
-\end{lstlisting}
-875,713 nodes and 5,105,039 directed edges.\\
-This raw file is about 72 MB.
+\begin{frame}{Downloaded datasets: original format}
+\scriptsize
+\begin{tabular}{p{0.19\textwidth}p{0.16\textwidth}p{0.15\textwidth}p{0.25\textwidth}p{0.16\textwidth}}
+\toprule
+Dataset & Raw record & File size & Dataset size & Project use \\
+\midrule
+web-Google.txt
+& \texttt{u v}
+& about 72 MB
+& 875,713 nodes; 5,105,039 edges
+& converted and tested \\
+soc-LiveJournal1.txt
+& \texttt{u v}
+& about 1.08 GB
+& 4,847,571 nodes; 68,993,773 edges
+& downloaded for future work \\
+\bottomrule
+\end{tabular}
 
-\column{.48\textwidth}
-\textbf{soc-LiveJournal1.txt}
-\begin{lstlisting}[basicstyle=\ttfamily\scriptsize]
-# FromNodeId  ToNodeId
-0 1
-0 2
-0 3
-\end{lstlisting}
-4,847,571 nodes and 68,993,773 directed edges.\\
-This raw file is about 1.08 GB.
-\end{columns}
-
-\vspace{0.2cm}
-\small These are downloaded SNAP edge lists. They contain connections only; they do not contain a Graph Burning sequence.
+\vspace{0.45cm}
+\begin{block}{Meaning of the raw format}
+Each line contains only two node ids: \texttt{FromNodeId ToNodeId}. These files contain connections only. They do not contain a Graph Burning sequence.
+\end{block}
 \end{frame}
 
 \begin{frame}[fragile]{Conversion: downloaded format to our format}
