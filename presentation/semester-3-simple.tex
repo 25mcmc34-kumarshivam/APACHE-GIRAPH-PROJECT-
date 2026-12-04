@@ -197,31 +197,38 @@ The supplied sequence is not called optimal. Source selection and limited-neighb
 \end{itemize}
 \end{frame}
 
-\begin{frame}{Downloaded datasets: original format}
-\scriptsize
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{p{0.19\textwidth}p{0.16\textwidth}p{0.15\textwidth}p{0.25\textwidth}p{0.16\textwidth}}
-\toprule
-Dataset & Raw record & File size & Dataset size & Project use \\
-\midrule
-web-Google.txt
-& \texttt{u v}
-& about 72 MB
-& 875,713 nodes; 5,105,039 edges
-& converted and tested \\
-soc-LiveJournal1.txt
-& \texttt{u v}
-& about 1.08 GB
-& 4,847,571 nodes; 68,993,773 edges
-& downloaded for future work \\
-\bottomrule
-\end{tabular}}
+\begin{frame}[fragile]{Downloaded dataset: raw SNAP format}
+\begin{columns}[T]
+\column{.52\textwidth}
+\textbf{The downloaded file contains many edge rows}
+\begin{lstlisting}[basicstyle=\ttfamily\scriptsize]
+# FromNodeId  ToNodeId
+0       11342
+0       824020
+11342   0
+4       5
+5       6
+6       7
+...
+916425  837379
+\end{lstlisting}
+\small Every row means one connection from one node id to another node id. The same two-column pattern continues for the whole file.
 
-\vspace{0.45cm}
-\begin{block}{Meaning of the raw format}
-Each line contains only two node ids: \texttt{FromNodeId ToNodeId}.\\
-These files contain connections only; they do not contain a Graph Burning sequence.
+\column{.44\textwidth}
+\textbf{Files downloaded}
+\begin{itemize}
+  \item \texttt{web-Google.txt}: about 72 MB
+  \item \texttt{soc-LiveJournal1.txt}: about 1.08 GB
+\end{itemize}
+\small The raw files contain edges only. They do not contain Graph Burning rounds.
+\end{columns}
+
+\vspace{0.15cm}
+\begin{block}{Burning sequence added during preparation}
+\centering
+\texttt{source sequence: 3:8:6}
 \end{block}
+\small This sequence is our experiment input; it is added after reading the raw edge list, not downloaded from SNAP.
 \end{frame}
 
 \begin{frame}[fragile]{Conversion: downloaded format to our format}
