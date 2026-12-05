@@ -190,8 +190,27 @@ The supplied sequence is not called optimal. Source selection and limited-neighb
 \scriptsize The colours in these saved images show the burned set after each round.
 \end{frame}
 
-\begin{frame}[fragile]{Input dataset used by our program}
-\begin{lstlisting}[basicstyle=\ttfamily\scriptsize]
+\begin{frame}[fragile]{From raw edges to Giraph input}
+\begin{columns}[T]
+\column{.46\textwidth}
+\begin{block}{Raw downloaded records}
+\begin{lstlisting}[basicstyle=\ttfamily\tiny]
+# FromNodeId  ToNodeId
+1 2
+2 3
+3 4
+4 5
+5 6
+6 7
+7 8
+8 9
+\end{lstlisting}
+\end{block}
+
+\column{.46\textwidth}
+\begin{block}{Our Giraph input records}
+\begin{lstlisting}[basicstyle=\ttfamily\tiny]
+vertex round neighbours
 1 0 2:1
 2 0 1:1 3:1
 3 1 2:1 4:1
@@ -202,12 +221,20 @@ The supplied sequence is not called optimal. Source selection and limited-neighb
 8 2 7:1 9:1
 9 0 8:1
 \end{lstlisting}
+\end{block}
+\end{columns}
+
+\vspace{-0.15cm}
+\begin{center}
+\scriptsize\texttt{(u, v)} \;\;$\longrightarrow$\;\; \texttt{u v:1}\quad\text{then add the source-round field}
+\end{center}
+
+\vspace{-0.12cm}
+\scriptsize
 \begin{itemize}
-  \item First field: vertex id.
-  \item Second field: source round; \texttt{0} means this vertex is not a scheduled source.
-  \item Remaining fields: neighbour id and edge weight.
-  \item In this example, the scheduled sources are \texttt{3:8:6}: vertex 3 in round 1, vertex 8 in round 2, and vertex 6 in round 3.
-  \item The same dataset can be split into \texttt{part-01.txt}, \texttt{part-02.txt}, etc.; all parts together form one graph.
+  \item Raw edge \texttt{u v} becomes a neighbour pair with weight 1; both endpoints get records for the undirected graph.
+  \item Record layout: \texttt{vertex\_id source\_round neighbour\_id:weight ...}; \texttt{0} means no manual ignition.
+  \item Sequence \texttt{3:8:6} selects vertex 3 in round 1, vertex 8 in round 2, and vertex 6 in round 3.
 \end{itemize}
 \end{frame}
 
