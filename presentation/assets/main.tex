@@ -14,6 +14,7 @@
 \setbeamercolor{normal text}{fg=black,bg=white}
 \setbeamercolor{frametitle}{fg=black,bg=white}
 \setbeamerfont{frametitle}{size=\Large,series=\normalfont}
+\setbeamerfont{title}{size=\Large,series=\normalfont}
 \setbeamerfont{author}{size=\small}
 \setbeamerfont{institute}{size=\scriptsize}
 \setbeamerfont{date}{size=\small}
@@ -32,10 +33,10 @@
 \setbeamercolor{alertblock title}{fg=black,bg=orange!25}
 \setbeamercolor{alertblock body}{fg=black,bg=orange!8}
 
-\title{Implementation of the Graph Burning Problem}
+\title{Implementation of a Distributed Algorithm for the Graph Burning Problem}
 \subtitle{Using Apache Giraph on a Hadoop/YARN setup}
-\author{\textbf{Supervisor:} Dr. Anjeneya Swami Kare\\[0.35cm]
-Kumar Shivam\\25MCMC34\\[0.25cm]
+\author{\textbf{Supervisor:} Dr. Anjeneya Swami Kare\\[0.20cm]
+Kumar Shivam\\25MCMC34\\[0.15cm]
 Archana Kumari\\25MCMC13}
 \institute{School of Computer and Information Sciences\\University of Hyderabad}
 \date{Semester III Evaluation\\December 2026}
@@ -44,16 +45,25 @@ Archana Kumari\\25MCMC13}
 
 \begin{frame}
   \titlepage
+  \vspace{-0.45cm}
 \end{frame}
 
 \begin{frame}{Aim of the project}
-\begin{itemize}
-  \item To implement the Graph Burning problem using Apache Giraph.
-  \item To understand how a graph algorithm is written as a vertex-centric computation.
-  \item To prepare one clear input format for the graph and the burning sequence.
-  \item To calculate an expected answer with Python and compare it with Giraph.
-  \item To test the same workflow from a small graph to a large graph.
-\end{itemize}
+\begin{block}{Overall aim}
+To develop a distributed algorithm for the Graph Burning Problem that can run on large-scale datasets, from million-vertex graphs to billion-scale graphs where the available infrastructure permits.
+\end{block}
+
+\begin{columns}[T]
+\column{.47\textwidth}
+\begin{block}{1. Implement Graph Burning}
+Implement the Graph Burning process on Apache Giraph and verify the burn round of every vertex.
+\end{block}
+
+\column{.47\textwidth}
+\begin{block}{2. Find a good burning sequence}
+Propose and implement a distributed method to identify an optimal or near-optimal sequence of fire-source vertices.
+\end{block}
+\end{columns}
 \end{frame}
 
 \begin{frame}{Progress throughout the semester}
