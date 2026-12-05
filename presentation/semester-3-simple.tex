@@ -194,10 +194,10 @@ The supplied sequence is not called optimal. Source selection and limited-neighb
 \scriptsize The colours in these saved images show the burned set after each round.
 \end{frame}
 
-\begin{frame}[fragile]{From raw edges to Giraph input}
+\begin{frame}[fragile]{Raw data to Giraph format conversion}
 \begin{columns}[T]
 \column{.46\textwidth}
-\begin{block}{Raw downloaded records}
+\begin{block}{Raw data}
 \begin{lstlisting}[basicstyle=\ttfamily\tiny]
 # FromNodeId  ToNodeId
 1 2
@@ -212,7 +212,7 @@ The supplied sequence is not called optimal. Source selection and limited-neighb
 \end{block}
 
 \column{.46\textwidth}
-\begin{block}{Our Giraph input records}
+\begin{block}{Giraph format}
 \begin{lstlisting}[basicstyle=\ttfamily\tiny]
 vertex round neighbours
 1 0 2:1
