@@ -11,6 +11,10 @@
 \usepackage{xcolor}
 
 \definecolor{projectblue}{RGB}{70,111,185}
+\definecolor{terminalbg}{RGB}{248,248,248}
+\definecolor{terminalfg}{RGB}{20,20,20}
+\definecolor{terminalrule}{RGB}{175,175,175}
+\newcommand{\macdots}{\textcolor{red!75!black}{\large$\bullet$}\hspace{0.06cm}\textcolor{orange!85!black}{\large$\bullet$}\hspace{0.06cm}\textcolor{green!60!black}{\large$\bullet$}}
 \setbeamercolor{normal text}{fg=black,bg=white}
 \setbeamercolor{frametitle}{fg=black,bg=white}
 \setbeamerfont{frametitle}{size=\Large,series=\normalfont}
@@ -238,120 +242,119 @@ vertex round neighbours
 \end{itemize}
 \end{frame}
 
-\begin{frame}[fragile]{Downloaded dataset: raw SNAP format}
+\begin{frame}[fragile]{Code used: run the Giraph job}
 \begin{columns}[T]
-\column{.52\textwidth}
-\textbf{Small illustration of the same raw format}
-\begin{lstlisting}[basicstyle=\ttfamily\tiny]
-4       5
-5       6
-6       7
-7       8
-\end{lstlisting}
-\textbf{Actual excerpt from web-Google.txt}
-\begin{lstlisting}[basicstyle=\ttfamily\tiny]
-# FromNodeId  ToNodeId
-0       11342
-0       824020
-11342   0
-...
-916425  837379
-\end{lstlisting}
-\tiny Every row has only two node ids: source and destination. The same two-column pattern continues for the whole file.
+\column{.56\textwidth}
+\macdots\par\vspace{-0.18cm}
+\begin{lstlisting}[language=bash,basicstyle=\ttfamily\tiny\color{terminalfg},backgroundcolor=\color{terminalbg},frame=single,rulecolor=\color{terminalrule},breaklines=true,breakatwhitespace=false]
+INPUT_PATH="$1"
+OUTPUT_PATH="$2"
+TOTAL_ROUNDS=$(read_hdfs_input | \\
+  python3 validate_burning_schedule.py \\
+  --stdin --rounds-only)
 
-\column{.44\textwidth}
-\textbf{Files downloaded}
+hadoop jar "$GIRAPH_JAR" \\
+  org.apache.giraph.GiraphRunner \\
+  org.apache.giraph.examples.LearningGraphBurningFromInputComputation \\
+  -vif org.apache.giraph.examples.BurningScheduleTextInputFormat \\
+  -vip "$INPUT_PATH" -op "$RAW_PATH" -w 1
+\end{lstlisting}
+\column{.40\textwidth}
+\textbf{What this code does}
 \begin{itemize}
-  \item \texttt{web-Google.txt}: about 72 MB
-  \item \texttt{soc-LiveJournal1.txt}: about 1.08 GB
+  \item Reads the HDFS input and finds the number of scheduled rounds.
+  \item Starts Giraph through Hadoop/YARN.
+  \item Uses our custom input format and Graph Burning computation.
+  \item Writes the numeric result to a raw HDFS output path.
 \end{itemize}
-\scriptsize Raw files contain edges only; burning rounds are added later.
 \end{columns}
-
-\vspace{0.05cm}
-\begin{block}{Burning sequence added during preparation}
-\centering
-\texttt{source sequence: 3:8:6}
-\end{block}
 \end{frame}
 
-\begin{frame}[fragile]{Conversion: downloaded format to our format}
-\begin{enumerate}
-  \item Read each raw \texttt{FromNodeId ToNodeId} edge.
-  \item Remove self-loops and duplicates, make the retained graph undirected, and keep the selected connected component.
-  \item Write an unscheduled adjacency record:
-\end{enumerate}
-\begin{lstlisting}[basicstyle=\ttfamily\scriptsize]
-1 2:1 3:1
-\end{lstlisting}
-\begin{enumerate}
-  \setcounter{enumi}{3}
-  \item Add the source-round field to make the scheduled record:
-\end{enumerate}
-\begin{lstlisting}[basicstyle=\ttfamily\scriptsize]
-1 0 2:1 3:1
-3 1 2:1 4:1
-\end{lstlisting}
-\small The second field is where the burning sequence is represented. It is not written at the bottom of the raw dataset.
-\end{frame}
+\begin{frame}[fragile]{Code used: Graph Burning computation}
+\begin{columns}[T]
+\column{.57\textwidth}
+\macdots\par\vspace{-0.18cm}
+\begin{lstlisting}[language=Java,basicstyle=\ttfamily\tiny\color{terminalfg},backgroundcolor=\color{terminalbg},frame=single,rulecolor=\color{terminalrule}]
+long currentRound = getSuperstep() + 1;
 
-\begin{frame}{Our format and file locations}
-\begin{itemize}
-  \item \texttt{convert\_snap\_edge\_list.py} creates unscheduled \texttt{part-*.txt} files.
-  \item \texttt{prepare\_random\_burning\_input.py} adds one source round to each selected source vertex.
-  \item The scheduled parts are uploaded together to one HDFS input directory.
-  \item \texttt{selection.json} records the random seed, number of rounds and source ids for the large experiments.
-  \item The raw Google and LiveJournal files remain local because they are very large; the converted experiment parts and results are recorded in GitHub.
-\end{itemize}
-\begin{block}{Example source sequence}
-For the 9,625-vertex test, the sources were \texttt{35524:55197:63686:84985:3677:38948}. This was a random test sequence, not an optimized sequence.
-\end{block}
-\end{frame}
+if (storedValue == -currentRound)
+  firstArrival = currentRound;
 
-\begin{frame}{Validation and HDFS handoff}
-\begin{enumerate}
-  \item The Python validator checks duplicate ids, missing vertices, reverse edges and source rounds.
-  \item The validator writes the expected first-burn-round table before Giraph runs.
-  \item The scheduled \texttt{part-*.txt} files are uploaded together to one HDFS input directory.
-  \item The custom input reader converts each line into a Giraph vertex, value and edges.
-\end{enumerate}
-\end{frame}
-
-\begin{frame}[fragile]{Java implementation: input reader and computation}
-\begin{lstlisting}[language=Java,basicstyle=\ttfamily\tiny,aboveskip=2pt,belowskip=2pt]
-// input reader: vertexId sourceRound neighbour:weight ...
-vertex.initialize(id, new DoubleWritable(-sourceRound), edges);
-
-// computation: one edge of fire per superstep
-if (value <= 0 && firstArrival != Double.MAX_VALUE) {
+if (firstArrival != Double.MAX_VALUE) {
   vertex.getValue().set(firstArrival);
-  for (Edge<LongWritable, FloatWritable> edge : vertex.getEdges())
+  for (Edge<LongWritable, FloatWritable> edge
+      : vertex.getEdges()) {
     sendMessage(edge.getTargetVertexId(),
-                new DoubleWritable(currentRound + 1));
+      new DoubleWritable(currentRound + 1));
+  }
 }
 \end{lstlisting}
+\column{.38\textwidth}
+\textbf{Meaning}
 \begin{itemize}
-  \item A negative value keeps a scheduled source waiting for its round.
-  \item A positive value is the first burn round.
-  \item Messages carry the fire to neighbours for the next superstep.
+  \item The superstep number is the current burn round.
+  \item A negative stored value marks a source waiting for its round.
+  \item The first arrival becomes the vertex's burn round.
+  \item Messages reach neighbours in the next superstep.
 \end{itemize}
+\end{columns}
 \end{frame}
 
-\begin{frame}[fragile]{Python reference and verification}
-\begin{lstlisting}[language=bash,basicstyle=\ttfamily\scriptsize]
-python3 validate_burning_schedule.py scheduled-input
-python3 show_burning_rounds.py scheduled-input --output-dir preview
-hdfs dfs -cat giraph-output/part-00000 > giraph-actual.tsv
-diff -u preview/expected.tsv giraph-actual.tsv
+\begin{frame}[fragile]{Code used: Python expected-output preview}
+\begin{columns}[T]
+\column{.57\textwidth}
+\macdots\par\vspace{-0.18cm}
+\begin{lstlisting}[language=Python,basicstyle=\ttfamily\tiny\color{terminalfg},backgroundcolor=\color{terminalbg},frame=single,rulecolor=\color{terminalrule}]
+burned = {}
+frontier = set()
+for round_number in range(1, max(sources) + 1):
+    source = sources[round_number]
+    reached = set().union(
+        *(graph[v] for v in frontier)
+    ) if frontier else set()
+    newly = (reached | {source}) - burned.keys()
+    burned.update({v: round_number for v in newly})
+    frontier = newly
+
+expected = predicted_rounds(graph, sources)
 \end{lstlisting}
+\column{.38\textwidth}
+\textbf{Meaning}
 \begin{itemize}
   \item Python applies the same one-edge-per-round rule independently.
-  \item It saves the expected table and a round image for explanation.
-  \item Exit code 0 from \texttt{diff} means the Python and Giraph rows match.
+  \item The source for the current round is added first.
+  \item Only the previous frontier spreads fire.
+  \item The result becomes \texttt{expected.tsv}.
 \end{itemize}
+\end{columns}
 \end{frame}
 
-\begin{frame}{Larger example: 30 vertices}
+\begin{frame}[fragile]{Code used: format and compare results}
+\begin{columns}[T]
+\column{.56\textwidth}
+\macdots\par\vspace{-0.18cm}
+\begin{lstlisting}[language=bash,basicstyle=\ttfamily\tiny\color{terminalfg},backgroundcolor=\color{terminalbg},frame=single,rulecolor=\color{terminalrule}]
+hdfs dfs -cat "$RAW_PATH/part-m-*" \\
+  | python3 format_burning_output.py \\
+  | sort -n \\
+  | hdfs dfs -put - "$OUTPUT_PATH/part-00000"
+
+hdfs dfs -cat "$OUTPUT_PATH/part-00000" \\
+  > giraph-actual.tsv
+diff -u preview/expected.tsv giraph-actual.tsv
+\end{lstlisting}
+\column{.40\textwidth}
+\textbf{Meaning}
+\begin{itemize}
+  \item The formatter changes numeric values into \texttt{B round} or \texttt{NB -1}.
+  \item Giraph's final rows are saved in HDFS.
+  \item \texttt{diff} compares Python's expected rows with Giraph's actual rows.
+  \item Exit code 0 means the files match exactly.
+\end{itemize}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Experiments}
 \begin{columns}[T]
 \column{.52\textwidth}
 \includegraphics[width=\textwidth]{graph30-round-01.png}
@@ -362,7 +365,7 @@ diff -u preview/expected.tsv giraph-actual.tsv
 The same input-driven Java program and Python reference were run on a 30-vertex graph. The images show the burned set after two different rounds.
 \end{frame}
 
-\begin{frame}{Large graph experiment}
+\begin{frame}{Results: large graph experiment}
 \begin{tabular}{lr}
 \toprule
 Measure & Result \\
@@ -401,16 +404,6 @@ Giraph run: \textbf{54.887 seconds}
 
 \vspace{0.25cm}
 \small Python wrote every round's node and edge files. Giraph computed and wrote the final result, so the two timings measure different work.
-\end{frame}
-
-\begin{frame}{Result analysis}
-\begin{itemize}
-  \item The expected and actual files contain one row for every input vertex.
-  \item \texttt{B round} means the vertex burned in that first round.
-  \item \texttt{NB -1} means the vertex was not reached by the supplied sequence.
-  \item The large-graph Python and Giraph files matched exactly.
-  \item The current implementation is input-driven; it does not search for the best sequence.
-\end{itemize}
 \end{frame}
 
 \begin{frame}{Our contribution this semester}
